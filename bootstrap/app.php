@@ -30,6 +30,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [\App\Http\Middleware\MarcarDescarga::class]);
         $middleware->encryptCookies(except: ['descarga_token']);
 
+        // En la VM la app está detrás de Nginx (red Docker 172.16.0.0/12). Confiar en sus
+        // cabeceras X-Forwarded-* para saber que el navegador entró por https (enlaces y
+        // cookies seguras) y cuál es la IP real del cliente. Solo Nginx llega a la app.
+        $middleware->trustProxies(at: ['172.16.0.0/12']);
+
         /**
          * Prioridad de ejecución del middleware
          */
