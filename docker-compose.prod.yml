@@ -1,0 +1,33 @@
+services:
+  app:
+    build: .
+    image: inventario:prod
+    env_file: .env
+    volumes:
+      - storage_app:/var/www/html/storage/app
+    restart: unless-stopped
+    networks:
+      backend:
+        aliases:
+          - inventario
+
+  # Tareas programadas (cola y envíos a Business Central). Solo arranca con
+  # --profile produccion: nunca debe correr a la vez que la tarea de Windows del .243.
+  scheduler:
+    image: inventario:prod
+    env_file: .env
+    user: www-data
+    command: php artisan schedule:work
+    volumes:
+      - storage_app:/var/www/html/storage/app
+    restart: unless-stopped
+    profiles: ["produccion"]
+    networks:
+      - backend
+
+volumes:
+  storage_app:
+
+networks:
+  backend:
+    external: true
