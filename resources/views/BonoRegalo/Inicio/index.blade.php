@@ -694,10 +694,15 @@
                                 from,
                                 to
                             } = JSON.parse(saved);
-                            if (from && to) {
+                            if (['hoy', '7', '30', 'mes'].includes(tipo)) {
+                                // Rango rápido: se recalcula con la fecha de HOY (no se reutilizan las fechas guardadas
+                                // de otro día, que hacían que "Hoy" mostrara ventas de días anteriores o siguientes)
+                                setRange(tipo);
+                            } else if (from && to) {
+                                // Rango elegido a mano en el calendario: se respeta tal cual
                                 elFrom.value = from;
                                 elTo.value = to;
-                                setActive(tipo || '');
+                                setActive('');
                             } else {
                                 setRange('hoy');
                             }
@@ -723,14 +728,19 @@
             // Inicialización
             function init() {
                 // Eventos de fechas / atajos / actualizar
-                elFrom.addEventListener('change', () => {
+                // Fechas cambiadas a mano: ya no es "Hoy"/"7 días"/…, se guarda como rango manual
+                const rangoManual = () => {
                     clamp();
+                    setActive('');
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        tipo: '',
+                        from: elFrom.value,
+                        to: elTo.value
+                    }));
                     buildExportHref();
-                });
-                elTo.addEventListener('change', () => {
-                    clamp();
-                    buildExportHref();
-                });
+                };
+                elFrom.addEventListener('change', rangoManual);
+                elTo.addEventListener('change', rangoManual);
                 quickBtns.forEach(btn => btn.addEventListener('click', () => {
                     setRange(btn.dataset.range);
                     cargarResumen();

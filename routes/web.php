@@ -296,6 +296,15 @@ Route::middleware(['auth', 'nivel:3,1|2|3,any,eq:3'])
         Route::get('resumen', [BonoRegaloController::class, 'resumenFactura'])->name('printResumen');
     });
 
+// Correcciones de ventas: solo Administradores del módulo (permisos 1 y 2)
+Route::middleware(['auth', 'nivel:3,1|2,any,eq:3'])
+    ->prefix('/BonoRegalo')
+    ->name('BonoRegalo.')
+    ->group(function () {
+        Route::get('factura/{numero}/cambiar-tarjeta', [FacturasBRController::class, 'formCambiarTarjeta'])->name('formCambiarTarjeta');
+        Route::post('factura/{numero}/cambiar-tarjeta', [FacturasBRController::class, 'cambiarTarjeta'])->name('cambiarTarjeta');
+    });
+
 // Inicio y reporte de ventas: cualquier permiso del módulo
 Route::middleware(['auth', 'nivel:3,,all,eq:3'])
     ->prefix('/BonoRegalo')

@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers\BonoRegalo;
 
+use App\Actions\BonoRegalo\CambiarTarjetaVenta;
 use App\Actions\BonoRegalo\RegistrarVentaBono;
+use App\Http\Requests\BonoRegalo\CambiarTarjetaRequest;
+use App\Models\BonoRegalo\FacturaBonoR;
+use Illuminate\Support\Facades\DB;
 use App\Exports\FacturasBRMultiExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BonoRegalo\FiltrosRequest;
@@ -98,6 +102,48 @@ class FacturasBRController extends Controller
             ->appends($request->query());
 
         return view('BonoRegalo.Facturas.BuscarFacturas', compact('facturas', 'alcance'));
+    }
+
+    /** Pantalla para cambiar la tarjeta equivocada de una venta (solo administradores) */
+    public function formCambiarTarjeta(string $numero)
+    {
+        abort_unless(Gate::allows('bono-regalo.admin'), 403);
+
+        $factura = FacturaBonoR::with(['cliente', 'usuario', 'items.tarjeta'])->where('numero_factura', $numero)->firstOrFail();
+
+        $historial = DB::table('br_cambios_tarjeta as c')
+            ->leftJoin('empleados as e', 'e.id', '=', 'c.usuario_id')
+            ->where('c.factura_id', $factura->id)
+            ->orderByDesc('c.created_at')
+            ->get(['c.*', 'e.nombre as usuario_nombre']);
+
+        return view('BonoRegalo.Facturas.cambiarTarjeta', compact('factura', 'historial'));
+    }
+
+    public function cambiarTarjeta(CambiarTarjetaRequest $request, string $numero, CambiarTarjetaVenta $cambiarTarjeta)
+    {
+        $factura = FacturaBonoR::where('numero_factura', $numero)->firstOrFail();
+
+        try {
+            $r = $cambiarTarjeta->handle(
+                $factura,
+                (int) $request->tarjeta_anterior,
+                $request->numero_nueva,
+                $request->motivo,
+                (int) Auth::id(),
+            );
+        } catch (\DomainException $e) {
+            return back()->withErrors(['cambio' => $e->getMessage()])->withInput();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['cambio' => 'No se pudo hacer el cambio. Intenta de nuevo o contacta a soporte.'])->withInput();
+        }
+
+        return redirect()
+            ->route('BonoRegalo.formCambiarTarjeta', $numero)
+            ->with('success', "Listo: en el recibo {$numero} la tarjeta {$r['anterior']} se cambió por la {$r['nueva']}. "
+                . "La tarjeta {$r['anterior']} quedó activa de nuevo.");
     }
 
     public function exportarExcel(FiltrosRequest $request)

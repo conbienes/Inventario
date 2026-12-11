@@ -91,6 +91,12 @@
                                             class="btn btn-sm btn-primary">
                                             <i class="fas fa-print"></i> Imprimir
                                         </a>
+                                        @can('bono-regalo.admin')
+                                            <a href="{{ route('BonoRegalo.formCambiarTarjeta', $factura->factura) }}"
+                                                class="btn btn-sm btn-outline-primary ml-1" title="Cambiar una tarjeta mal registrada">
+                                                <i class="fas fa-exchange-alt"></i> Cambiar tarjeta
+                                            </a>
+                                        @endcan
                                     </td>
 
                                 </tr>
