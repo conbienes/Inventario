@@ -94,6 +94,7 @@ class FacturasBRController extends Controller
                 MIN(fecha) AS fecha_min,
                 MIN(cedula) AS cedula_min,
                 SUM(valor_tarjeta) AS valor_total,
+                MAX(anulada_at) AS anulada_at,
                 MIN(id) AS id_ref
             ")
             ->groupBy('factura')
@@ -144,6 +145,44 @@ class FacturasBRController extends Controller
             ->route('BonoRegalo.formCambiarTarjeta', $numero)
             ->with('success', "Listo: en el recibo {$numero} la tarjeta {$r['anterior']} se cambió por la {$r['nueva']}. "
                 . "La tarjeta {$r['anterior']} quedó activa de nuevo.");
+    }
+
+    /**
+     * Anula una venta (solo administradores). Si ya estaba en BC, avisa para que contabilidad la elimine allá.
+     */
+    public function anularVenta(Request $request, string $numero, \App\Actions\BonoRegalo\AnularVentaBono $anular)
+    {
+        abort_unless(Gate::allows('bono-regalo.admin'), 403);
+
+        $request->merge(['motivo' => trim((string) $request->input('motivo'))]);
+        $request->validate([
+            'motivo' => 'required|string|min:5|max:255',
+        ], [
+            'motivo.required' => 'Escribe el motivo de la anulación.',
+            'motivo.min' => 'El motivo es muy corto: explica brevemente por qué se anula.',
+            'motivo.max' => 'El motivo no puede superar 255 caracteres.',
+        ]);
+
+        $factura = FacturaBonoR::where('numero_factura', $numero)->firstOrFail();
+
+        try {
+            $r = $anular->handle($factura, $request->motivo, (int) Auth::id());
+        } catch (\DomainException $e) {
+            return back()->withErrors(['anulacion' => $e->getMessage()])->withInput();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['anulacion' => 'No se pudo anular la venta. Intenta de nuevo o contacta a soporte.'])->withInput();
+        }
+
+        $mensaje = "La venta {$r['numero']} quedó ANULADA el {$r['anulada_at']}. Las tarjetas volvieron a estar activas.";
+        if ($r['enviada_bc']) {
+            $mensaje .= ' ⚠ Esta venta YA estaba cargada en Business Central: avisa a contabilidad para que la elimine allá y no se cargue dos veces.';
+        }
+
+        return redirect()
+            ->route('BonoRegalo.formCambiarTarjeta', $numero)
+            ->with($r['enviada_bc'] ? 'warning' : 'success', $mensaje);
     }
 
     public function exportarExcel(FiltrosRequest $request)

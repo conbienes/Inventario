@@ -28,6 +28,7 @@ class ReporteVentasController extends Controller
         $facturas = FacturaBonoR::with(['cliente:id,nombre,apellidos,razons,cedula', 'usuario:id,nombre'])
             ->withSum(['payments as pagado' => fn($p) => $p->exitosos()], 'amount')
             ->whereIn('estado_bc', $estados)
+            ->whereNull('anulada_at') // las ventas anuladas no se cargan ni se listan aquí
             // fecha es DATE: comparación directa (usa el índice estado_bc+fecha)
             ->when($desde, fn($qq) => $qq->where('fecha', '>=', $desde))
             ->when($hasta, fn($qq) => $qq->where('fecha', '<=', $hasta))
@@ -61,8 +62,8 @@ class ReporteVentasController extends Controller
         $facturas = FacturaBonoR::with(FacturaBCService::RELACIONES)->whereIn('id', $ids)->orderByDesc('fecha')->get();
         $notFound = $ids->diff($facturas->pluck('id'))->values()->all();
 
-        // Las facturas ya enviadas no se reenvían (evita asientos duplicados en BC)
-        [$yaEnviadas, $pendientes] = $facturas->partition(fn($f) => $f->estado_bc === 'ENVIADO');
+        // Las facturas ya enviadas no se reenvían (evita asientos duplicados en BC); tampoco las anuladas
+        [$yaEnviadas, $pendientes] = $facturas->partition(fn($f) => $f->estado_bc === 'ENVIADO' || $f->anulada_at !== null);
         $skipped = $yaEnviadas->pluck('id')->values()->all();
 
         // En cola (requiere worker): responde de inmediato

@@ -79,7 +79,12 @@
                         <tbody>
                             @forelse ($facturas as $factura)
                                 <tr>
-                                    <td class="font-weight-bold">{{ $factura->factura }}</td>
+                                    <td class="font-weight-bold">
+                                        {{ $factura->factura }}
+                                        @if ($factura->anulada_at)
+                                            <span class="badge badge-danger ml-1" title="Anulada el {{ \Carbon\Carbon::parse($factura->anulada_at)->format('d/m/Y H:i') }}">ANULADA</span>
+                                        @endif
+                                    </td>
                                     <td>{{ $factura->tarjetas }}</td>
                                     <td>{{ \Carbon\Carbon::parse($factura->fecha_min)->isoFormat('D MMM YYYY') }}</td>
                                     <td>{{ $factura->cedula_min }}</td>
@@ -114,7 +119,7 @@
                                 <tr>
                                     <td colspan="4" class="text-right font-weight-bold">Totales:</td>
                                     <td class="text-right font-weight-bold text-primary">
-                                        ${{ number_format($facturas->sum('valor_total'), 2) }}
+                                        ${{ number_format($facturas->getCollection()->whereNull('anulada_at')->sum('valor_total'), 2) }}
                                     </td>
                                     <td></td>
                                 </tr>

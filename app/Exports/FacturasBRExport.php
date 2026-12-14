@@ -50,7 +50,8 @@ class FacturasBRExport extends DefaultValueBinder implements
 
         $q = CargaBC::query()
             ->from("$table as c")
-            ->leftJoin('empleados as e', 'e.id', '=', 'c.idEmpleado');
+            ->leftJoin('empleados as e', 'e.id', '=', 'c.idEmpleado')
+            ->whereNull('c.anulada_at'); // las ventas anuladas no salen en el Excel de informes
 
         // SI no hay filtros: hoy
         if (!$this->request->filled('from') && !$this->request->filled('to')) {

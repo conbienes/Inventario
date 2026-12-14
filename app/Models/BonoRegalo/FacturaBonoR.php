@@ -16,7 +16,14 @@ class FacturaBonoR extends Model
         'usuario_id',
         'estado_bc',
         'bc_intentos',
-        'bc_ultimo_error'
+        'bc_ultimo_error',
+        'anulada_at',
+        'anulada_por',
+        'motivo_anulacion',
+    ];
+
+    protected $casts = [
+        'anulada_at' => 'datetime',
     ];
 
     public function cliente()

@@ -33,9 +33,23 @@
                 <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
             </div>
         @endif
+        @if (session('warning'))
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle mr-2"></i>{{ session('warning') }}
+            </div>
+        @endif
+        @if ($factura->anulada_at)
+            <div class="alert alert-danger">
+                <i class="fas fa-ban mr-2"></i><strong>VENTA ANULADA</strong> el {{ \Carbon\Carbon::parse($factura->anulada_at)->format('d/m/Y H:i') }}.
+                @if ($factura->motivo_anulacion)
+                    <div class="mt-1">Motivo: {{ $factura->motivo_anulacion }}</div>
+                @endif
+                <div class="small mt-1">No cuenta en informes ni se envía a BC.</div>
+            </div>
+        @endif
         @if ($errors->any())
             <div class="alert alert-danger">
-                <i class="fas fa-times-circle mr-2"></i><strong>No se hizo el cambio:</strong>
+                <i class="fas fa-times-circle mr-2"></i><strong>No se completó la operación:</strong>
                 <ul class="mb-0 mt-1">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -89,6 +103,7 @@
 
             {{-- Formulario --}}
             <div class="col-lg-8 mb-4">
+                @unless($factura->anulada_at)
                 <div class="card shadow-sm">
                     <div class="card-body">
                         <form method="POST" action="{{ route('BonoRegalo.cambiarTarjeta', $factura->numero_factura) }}" id="formCambio">
@@ -137,6 +152,26 @@
                         </form>
                     </div>
                 </div>
+                @endunless
+
+                @unless($factura->anulada_at)
+                <div class="card shadow-sm mt-4 border-danger">
+                    <div class="card-header bg-danger text-white font-weight-bold"><i class="fas fa-ban mr-1"></i> Anular venta</div>
+                    <div class="card-body">
+                        <p class="small text-muted mb-2">Úsala solo si la venta no debió existir. Las tarjetas vuelven a estar activas y la venta deja de contar en los informes.</p>
+                        <form method="POST" action="{{ route('BonoRegalo.anularVenta', $factura->numero_factura) }}"
+                            onsubmit="return confirm('¿Anular la venta {{ $factura->numero_factura }}?');">
+                            @csrf
+                            <div class="form-group">
+                                <textarea name="motivo" rows="2" class="form-control" maxlength="255" required placeholder="Motivo de la anulación"></textarea>
+                            </div>
+                            <div class="text-right">
+                                <button type="submit" class="btn btn-danger"><i class="fas fa-ban mr-1"></i> Anular venta</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                @endunless
 
                 {{-- Historial --}}
                 @if ($historial->isNotEmpty())

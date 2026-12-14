@@ -303,6 +303,7 @@ Route::middleware(['auth', 'nivel:3,1|2,any,eq:3'])
     ->group(function () {
         Route::get('factura/{numero}/cambiar-tarjeta', [FacturasBRController::class, 'formCambiarTarjeta'])->name('formCambiarTarjeta');
         Route::post('factura/{numero}/cambiar-tarjeta', [FacturasBRController::class, 'cambiarTarjeta'])->name('cambiarTarjeta');
+        Route::post('factura/{numero}/anular', [FacturasBRController::class, 'anularVenta'])->name('anularVenta');
     });
 
 // Inicio y reporte de ventas: cualquier permiso del módulo

@@ -59,7 +59,8 @@ class BonoRegaloController extends Controller
         $desde = Carbon::parse($request->input('from', now()->subDays(30)->toDateString()))->startOfDay();
         $hasta = Carbon::parse($request->input('to', now()->toDateString()))->endOfDay();
 
-        $facturas = FacturaBonoR::whereBetween('fecha', [$desde->toDateString(), $hasta->toDateString()]);
+        // Las ventas anuladas no suman en ningún informe
+        $facturas = FacturaBonoR::whereBetween('fecha', [$desde->toDateString(), $hasta->toDateString()])->whereNull('anulada_at');
 
         // KPIs
         $kpis = (clone $facturas)->selectRaw('COALESCE(SUM(total),0) as total_vendido, COUNT(*) as transacciones')->first();
@@ -115,6 +116,7 @@ class BonoRegaloController extends Controller
             ->join('facturasBonoR as f', 'i.factura_id', '=', 'f.id')
             ->join('tarjetasBonoR as t', 'i.tarjeta_id', '=', 't.id')
             ->where('t.estado', 'inactiva')
+            ->whereNull('f.anulada_at')
             ->whereBetween('f.fecha', [$desde->toDateString(), $hasta->toDateString()])
             ->groupBy('t.valor')
             ->orderBy('t.valor')
@@ -217,6 +219,7 @@ class BonoRegaloController extends Controller
                 'payments' => fn($q) => $q->exitosos()->with('method:id,name'),
             ])
             ->whereBetween('fecha', [$desde->toDateString(), $hasta->toDateString()])
+            ->whereNull('anulada_at')
             ->orderBy('fecha')
             ->get();
 

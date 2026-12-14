@@ -40,7 +40,11 @@ class FacturaBCService
 
         try {
             // Releer el estado con el lock tomado: otra petición pudo enviarla mientras tanto
-            if (FacturaBonoR::whereKey($f->id)->value('estado_bc') === 'ENVIADO') {
+            $actual = FacturaBonoR::whereKey($f->id)->first(['estado_bc', 'anulada_at']);
+            if ($actual?->anulada_at) {
+                return ['factura_id' => $f->id, 'omitida' => true, 'motivo' => 'anulada'];
+            }
+            if ($actual?->estado_bc === 'ENVIADO') {
                 return ['factura_id' => $f->id, 'omitida' => true, 'motivo' => 'ya enviada'];
             }
 

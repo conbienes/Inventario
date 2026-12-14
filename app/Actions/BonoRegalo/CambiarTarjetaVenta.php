@@ -21,6 +21,10 @@ class CambiarTarjetaVenta
     public function handle(FacturaBonoR $factura, int $tarjetaAnteriorId, string $numeroNueva, string $motivo, int $usuarioId): array
     {
         return DB::transaction(function () use ($factura, $tarjetaAnteriorId, $numeroNueva, $motivo, $usuarioId) {
+            if ($factura->anulada_at) {
+                throw new \DomainException('Esta venta está anulada: no se pueden cambiar sus tarjetas.');
+            }
+
             $item = DB::table('item_facturaBonoR')
                 ->where('factura_id', $factura->id)
                 ->where('tarjeta_id', $tarjetaAnteriorId)
