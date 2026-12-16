@@ -44,6 +44,9 @@ class AnularVentaBono
                 TarjetaBonoR::whereIn('id', $tarjetaIds)->lockForUpdate()->get();
                 TarjetaBonoR::whereIn('id', $tarjetaIds)->update(['estado' => 'activa', 'updated_at' => $ahora]);
             }
+            // Las líneas quedan marcadas: así la tarjeta se puede volver a vender (el UNIQUE es solo
+            // sobre líneas vigentes, ver migración 2026_12_16_000001) y se conserva el historial
+            DB::table('item_facturaBonoR')->where('factura_id', $venta->id)->update(['anulada_at' => $ahora, 'updated_at' => $ahora]);
 
             // 2) Pagos: dejan de contar como venta efectiva
             Payment::where('invoice_id', $venta->id)->update(['status' => 'failed', 'updated_at' => $ahora]);

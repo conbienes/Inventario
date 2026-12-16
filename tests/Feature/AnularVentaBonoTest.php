@@ -39,6 +39,9 @@ class AnularVentaBonoTest extends TestCase
             'CargaBC' => [
                 'anulada_at' => fn(Blueprint $t) => $t->timestamp('anulada_at')->nullable(),
             ],
+            'item_facturaBonoR' => [
+                'anulada_at' => fn(Blueprint $t) => $t->timestamp('anulada_at')->nullable(),
+            ],
             'payments' => [
                 'status' => fn(Blueprint $t) => $t->string('status')->default('paid'),
             ],
@@ -149,6 +152,17 @@ class AnularVentaBonoTest extends TestCase
         $this->assertSame('activa', DB::table('tarjetasBonoR')->value('estado'));
         $this->assertSame('failed', DB::table('payments')->value('status'));
         $this->assertNotNull(DB::table('CargaBC')->value('anulada_at'));
+    }
+
+    public function test_anular_marca_las_lineas_para_que_la_tarjeta_se_pueda_volver_a_vender(): void
+    {
+        $factura = $this->venta();
+
+        app(AnularVentaBono::class)->handle($factura, 'Venta registrada por error', 1);
+
+        // La línea se conserva (historial) pero queda anulada: el UNIQUE de BD es solo sobre líneas vigentes
+        $this->assertSame(1, DB::table('item_facturaBonoR')->where('factura_id', $factura->id)->count());
+        $this->assertNotNull(DB::table('item_facturaBonoR')->where('factura_id', $factura->id)->value('anulada_at'));
     }
 
     public function test_si_ya_estaba_en_bc_lo_informa_sin_revertir_nada_en_bc(): void

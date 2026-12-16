@@ -51,6 +51,7 @@ class CambiarTarjetaVenta
             $ventaNueva = DB::table('item_facturaBonoR as i')
                 ->join('facturasBonoR as f', 'f.id', '=', 'i.factura_id')
                 ->where('i.tarjeta_id', $nueva->id)
+                ->whereNull('f.anulada_at')   // si estuvo en una venta anulada, está libre
                 ->value('f.numero_factura');
             if ($ventaNueva) {
                 throw new \DomainException("La tarjeta {$nueva->numero} ya está vendida en el recibo {$ventaNueva}.");
